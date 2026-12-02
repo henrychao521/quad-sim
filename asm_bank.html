@@ -1,0 +1,43 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>電源置底四足 3D 組裝</title>
+<style>
+body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:#141a17;background:#fff}
+header{padding:12px 16px 4px;max-width:1100px;margin:auto}h1{font-size:18px;margin:0}.sub{color:#5b6660;font-size:13px}
+#v{width:100%;max-width:1100px;height:min(74vh,720px);margin:8px auto;border:1px solid #dfe5e2;border-radius:8px;overflow:hidden;background:#eef2f0;touch-action:none;display:block}
+.bar{max-width:1100px;margin:auto;padding:0 16px 8px;display:flex;gap:6px;flex-wrap:wrap}
+button{background:#fff;border:1px solid #c9d2ce;border-radius:16px;padding:6px 12px;font-size:13px;cursor:pointer}button.off{background:#e9edeb;color:#8a9490;text-decoration:line-through}
+a{color:#008A7C}
+</style>
+<header><h1 id="h1">電源置底四足 3D 組裝</h1>
+<div class="sub">白色 QD50 放在最底下的托盤，從後面滑進去（環頂開槽讓 USB-C 公頭通過），XIAO 從上層板開窗插在公頭上。拖曳旋轉、滾輪或雙指縮放；伺服、電子板是外形盒。<a href="index.html">回測試平台</a></div></header>
+<div class="bar" id="ver"><button data-ver="sg90">SG90（黑色版）</button><button data-ver="mg90s">MG90S（黃色版）</button></div><div class="bar" id="views"><button data-v="iso">斜視</button><button data-v="side">側面</button><button data-v="front">正面</button><button data-v="top">俯視</button><button data-v="under">仰視</button></div>
+<div id="v"></div>
+<div class="bar" id="tog"></div>
+<script type="module">
+import * as T from "./vendor/three.module.min.js";
+import { GLTFLoader } from "./vendor/GLTFLoader.js";
+const box=document.getElementById("v"),rn=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});rn.setPixelRatio(Math.min(devicePixelRatio,2));rn.setSize(box.clientWidth,box.clientHeight);box.appendChild(rn.domElement);
+const sc=new T.Scene();sc.background=new T.Color(0xeef2f0);const cam=new T.PerspectiveCamera(32,box.clientWidth/box.clientHeight,5,5000);
+sc.add(new T.HemisphereLight(0xffffff,0x8a9490,1.5));const dl=new T.DirectionalLight(0xffffff,1.7);dl.position.set(250,400,300);sc.add(dl);const d2=new T.DirectionalLight(0xffffff,.6);d2.position.set(-300,150,-200);sc.add(d2);
+const root=new T.Group();root.rotation.x=-Math.PI/2;sc.add(root);const gr=new T.GridHelper(600,60,0x9aa5a0,0xd9dfdc);sc.add(gr);
+let az=-0.95,el=0.45,dist=430;const tgt=new T.Vector3(),V={iso:[-0.95,0.45],side:[-Math.PI/2,0.05],front:[0,0.08],top:[-Math.PI/2,1.55],under:[-0.9,-0.6]};
+function render(){cam.position.set(tgt.x+dist*Math.cos(el)*Math.cos(az),tgt.y+dist*Math.sin(el),tgt.z-dist*Math.cos(el)*Math.sin(az));cam.lookAt(tgt);rn.render(sc,cam)}
+const GROUPS={"上層板與電子板":n=>/上層板|PCA9685|LM2596|PD板|XIAO/.test(n),"髖框":n=>n=="髖框","QD50（裝好）":n=>n=="QD50"||n=="USB線","QD50 滑入中（看放法）":n=>n=="QD50_滑入中","托盤與後擋片":n=>/托盤|後擋片/.test(n),"伺服":n=>/伺服|舵盤/.test(n),"腳":n=>/髖臂|小腿/.test(n)};
+const VER=new URLSearchParams(location.search).get("v")=="mg90s"?"mg90s":"sg90";const PC=VER=="sg90"?0x2a2a2e:0xF2C230;document.getElementById("h1").textContent="電源置底四足 3D 組裝・"+(VER=="sg90"?"SG90（黑色版）":"MG90S（黃色版）");document.querySelectorAll("#ver button").forEach(b=>{if(b.dataset.ver==VER)b.style.fontWeight="700";b.onclick=()=>location.search="?v="+b.dataset.ver});
+new GLTFLoader().load("bank_"+VER+".glb",g=>{root.add(g.scene);const CM=[[/^(托盤|後擋片|髖框|上層板|髖臂|小腿)/,PC],[/^QD50/,0xF4F4F1],[/^USB線/,0x222222],[/^伺服/,0x2B5FD0],[/^舵盤/,0xFFFFFF],[/^XIAO/,0x1E7A3C],[/^(PCA9685|LM2596|PD板)/,0x9C3B2E]];
+ g.scene.traverse(o=>{if(o.isMesh){let n=o.name||(o.parent&&o.parent.name)||"",c=0x999999;for(const[r,v]of CM)if(r.test(n)){c=v;break}o.geometry.deleteAttribute("normal");o.geometry=o.geometry.toNonIndexed();o.geometry.computeVertexNormals();o.material=new T.MeshStandardMaterial({color:c,roughness:.75,flatShading:true,side:T.DoubleSide});if(!o.name)o.name=n}});
+ const bb=new T.Box3().setFromObject(root);bb.getCenter(tgt);gr.position.y=bb.min.y;
+ const names=[];g.scene.traverse(o=>{if(o.name)names.push(o)});const tog=document.getElementById("tog");
+ for(const k in GROUPS){const b=document.createElement("button");b.textContent=k;b.onclick=()=>{b.classList.toggle("off");const on=!b.classList.contains("off");names.forEach(o=>{if(GROUPS[k](o.name))o.visible=on});render()};tog.appendChild(b)}
+ names.forEach(o=>{if(o.name=="QD50_滑入中")o.visible=false});[...tog.children].forEach(b=>{if(b.textContent.startsWith("QD50 滑入中"))b.classList.add("off")});window.__ready=true;render()});
+let px=null,pinch=0;const el_=rn.domElement,pts=new Map();
+el_.addEventListener("pointerdown",e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);px=[e.clientX,e.clientY];el_.setPointerCapture(e.pointerId)});
+el_.addEventListener("pointerup",e=>{pts.delete(e.pointerId);px=null;pinch=0});
+el_.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pts.size==2){const p=[...pts.values()],d=Math.hypot(p[0][0]-p[1][0],p[0][1]-p[1][1]);if(pinch)dist=Math.max(120,Math.min(1500,dist*pinch/d));pinch=d;render();return}
+ if(!px)return;az-=(e.clientX-px[0])*.01;el=Math.max(-1.2,Math.min(1.55,el+(e.clientY-px[1])*.008));px=[e.clientX,e.clientY];render()});
+el_.addEventListener("wheel",e=>{e.preventDefault();dist=Math.max(120,Math.min(1500,dist*(e.deltaY>0?1.1:.9)));render()},{passive:false});
+document.querySelectorAll("#views button").forEach(b=>b.onclick=()=>{[az,el]=V[b.dataset.v];render()});
+window.__view=(a,e,d)=>{az=a;el=e;if(d)dist=d;render()};
+addEventListener("resize",()=>{rn.setSize(box.clientWidth,box.clientHeight);cam.aspect=box.clientWidth/box.clientHeight;cam.updateProjectionMatrix();render()});
+</script></html>
