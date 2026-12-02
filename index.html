@@ -1,0 +1,144 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四足／六足測試平台</title>
+<style>
+:root{--ink:#141a17;--mut:#5b6660;--line:#dfe5e2;--bg:#f6f8f7;--acc:#008A7C;--warn:#b07a00;--bad:#c23030;--good:#0b7a3b}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);background:#fff;line-height:1.55}
+header{padding:14px 16px 0;max-width:1100px;margin:auto}h1{font-size:19px;margin:0 0 2px}.sub{color:var(--mut);font-size:13px}
+nav{display:flex;gap:4px;max-width:1100px;margin:10px auto 0;padding:0 12px;border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;padding:10px 12px;font-size:15px;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer}
+nav button.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+main{max-width:1100px;margin:auto;padding:14px 16px 60px}section{display:none}section.on{display:block}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px;background:var(--bg);padding:14px;border-radius:10px}
+label{font-size:12.5px;color:var(--mut);display:block}input,select{width:100%;font-size:16px;padding:7px 8px;border:1px solid #c9d2ce;border-radius:7px;background:#fff;margin-top:2px}
+.go{grid-column:1/-1;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.go button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 20px;font-size:16px;cursor:pointer}
+.go button:disabled{opacity:.5}.pre button{background:#fff;color:var(--ink);border:1px solid #c9d2ce;border-radius:16px;padding:5px 11px;font-size:13px;cursor:pointer}
+.pre{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.res{margin-top:16px}.ttl{font-weight:600;margin:4px 0 8px}.chips{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.chip{padding:7px 11px;border-radius:8px;font-size:14px;border-left:4px solid}.good{background:#eaf6ee;border-color:var(--good)}.warn{background:#fdf5df;border-color:var(--warn)}.bad{background:#fbeaea;border-color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px;margin:10px 0}.kv{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kv b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.kv span{font-size:12px;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.v3d{width:100%;height:min(62vw,420px);border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#eef2f0;touch-action:pan-y}.v3d canvas{border:0;border-radius:0;display:block}canvas{width:100%;border:1px solid var(--line);border-radius:8px;background:#fcfdfc}svg{width:100%;height:110px;display:block}.cap{font-size:12.5px;color:var(--mut);margin:6px 0 2px}
+input[type=range]{padding:0;border:0}.note{font-size:12.5px;color:var(--mut);margin-top:10px}code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12.5px;word-break:break-all}
+iframe{width:100%;height:82vh;border:1px solid var(--line);border-radius:8px}.err{background:#fbeaea;border-left:4px solid var(--bad);padding:10px 12px;border-radius:8px}
+</style>
+<header><h1>四足／六足測試平台</h1><div class="sub">靜態版：每個預設組都先算好，按上面的預設按鈕就會播放；改參數不會重算（要重算需在本機跑原始程式）。MuJoCo 模擬，不連機器人。相對比較可信，絕對值約 ±30%；六足沒有實機可對照。</div></header>
+<nav><button data-t="try" class="on">試一組設計</button><button data-t="replay">重播實機指令</button><button data-t="report">分析報告</button><button onclick="location.href='asm.html'">3D 組裝</button></nav>
+<main>
+<section id="try" class="on">
+ <div class="pre" id="pre_try"></div>
+ <form class="form" id="f_try">
+  <label>腳數<select name="n"><option value="4">四足</option><option value="6">六足</option></select></label>
+  <label>步態<select name="gait"></select></label>
+  <input type="hidden" name="model" value=""><input type="hidden" name="hx" value="41.1"><input type="hidden" name="lead" value="-1"><input type="hidden" name="c" value="30"><input type="hidden" name="act" value="walk">
+  <label>腳型<select name="leg"><option value="swing">現況：小腿外擺</option><option value="para">平行四連桿升降</option><option value="3dof">三關節</option></select></label>
+  <label>伺服<select name="servo"><option>SG90</option><option>MG90S</option></select></label>
+  <label>每圈步幅 S（mm，負＝後退）<input name="S" value="14" inputmode="decimal"></label>
+  <label>重心轉移 K（mm）<input name="K" value="11" inputmode="decimal"></label>
+  <label data-l="swing">小腿長 L（mm）<input name="L" value="62.2" inputmode="decimal"></label>
+  <label data-l="swing">髖臂長 RK（mm）<input name="RK" value="37.9" inputmode="decimal"></label>
+  <label data-l="para 3dof">連桿／大腿長 A（mm）<input name="A" value="40" inputmode="decimal"></label>
+  <label data-l="para 3dof">小腿長 B（mm）<input name="B" value="50" inputmode="decimal"></label>
+  <label data-l="para">連桿減速比（1＝直接帶）<input name="gear" value="1.8" inputmode="decimal"></label>
+  <label>站姿往側面轉（度）<input name="yawoff" value="0" inputmode="decimal"></label>
+  <label>四段時間 ms（移重心,抬,擺,放）<input name="T" value="500,300,350,300"></label>
+  <label>額外載重（g）<input name="payload" value="0" inputmode="decimal"></label>
+  <label>行動電源前後位置（mm，正＝前）<input name="bank_x" value="0" inputmode="decimal"></label>
+  <label>行動電源重量（g）<input name="m_bank" value="100" inputmode="decimal"></label>
+  <label>地面摩擦係數<input name="mu" value="1.0" inputmode="decimal"></label>
+  <label>走幾圈<input name="cycles" value="3" inputmode="numeric"></label>
+  <div class="go"><button type="submit">開始模擬</button><span class="sub" id="s_try"></span></div>
+ </form><div class="res" id="r_try"></div>
+</section>
+<section id="replay">
+ <div class="sub">把 <code>tools/gait.py</code> 要下給實機的指令先跑一遍（只做乾跑，不會送到機器人）。模型是黃色第二套四足。</div>
+ <div class="pre" id="pre_replay"></div>
+ <form class="form" id="f_replay">
+  <label>動作<select name="mode"><option value="walk">walk 前進／後退</option><option value="turn">turn 原地轉</option><option value="walkv">walkv 斜走</option><option value="tip">tip 只移重心抬腳</option></select></label>
+  <label data-m="walk turn walkv">圈數 n<input name="n" value="3" inputmode="numeric"></label>
+  <label data-m="walk">步幅 S（mm，負＝後退）<input name="S" value="14" inputmode="decimal"></label>
+  <label data-m="walkv">前後 Sx（mm）<input name="Sx" value="10" inputmode="decimal"></label>
+  <label data-m="walkv">左右 Sy（mm）<input name="Sy" value="6" inputmode="decimal"></label>
+  <label data-m="turn">每圈轉幾度（正＝逆時針）<input name="deg" value="-8" inputmode="decimal"></label>
+  <label>重心轉移 K（mm）<input name="K" value="11" inputmode="decimal"></label>
+  <label>YAWOFF（度）<input name="yawoff" value="10" inputmode="decimal"></label>
+  <label>TIMES（ms）<input name="T" value="500,300,350,300"></label>
+  <label>額外載重（g）<input name="payload" value="0" inputmode="decimal"></label>
+  <label>行動電源前後位置（mm）<input name="bank_x" value="0" inputmode="decimal"></label>
+  <label>地面摩擦係數<input name="mu" value="1.0" inputmode="decimal"></label>
+  <div class="go"><button type="submit">重播</button><span class="sub" id="s_replay"></span></div>
+ </form><div class="res" id="r_replay"></div>
+</section>
+<section id="report"><iframe data-src="report/report.html" title="分析報告"></iframe></section>
+</main><footer style="max-width:1100px;margin:20px auto;padding:0 16px 30px;font-size:12px;color:#5b6660">模擬：MuJoCo（Apache-2.0）。3D 檢視：three.js（MIT）。伺服扭力用校正值（規格的 35～48%，由實機起身失敗反推），結果是相對比較，不是保證值。</footer>
+<script type="module">
+import * as T from "./vendor/three.module.min.js";
+window.Bench3D=(box,d,vb)=>{const S=d.scene,W=box.clientWidth,H=box.clientHeight,rn=new T.WebGLRenderer({antialias:true});rn.setPixelRatio(Math.min(devicePixelRatio,2));rn.setSize(W,H);box.appendChild(rn.domElement);
+ const sc=new T.Scene();sc.background=new T.Color(0xeef2f0);const cam=new T.PerspectiveCamera(35,W/H,5,5000);sc.add(new T.HemisphereLight(0xffffff,0x8a9490,1.6));const dl=new T.DirectionalLight(0xffffff,1.6);dl.position.set(200,400,300);sc.add(dl);
+ const gr=new T.GridHelper(2000,100,0x9aa5a0,0xd9dfdc);sc.add(gr);const fl=new T.Mesh(new T.PlaneGeometry(2000,2000),new T.MeshBasicMaterial({color:0xf7f9f8}));fl.rotation.x=-Math.PI/2;fl.position.y=-.3;sc.add(fl);
+ const root=new T.Group();root.rotation.x=-Math.PI/2;sc.add(root);                       // 模擬是 Z 朝上、X 朝前
+ const feet=[],ms=S.geoms.map(g=>{let geo;if(g.t=="box")geo=new T.BoxGeometry(2*g.s[0],2*g.s[1],2*g.s[2]);else if(g.t=="sph")geo=new T.SphereGeometry(g.s[0],20,14);else{geo=new T.CapsuleGeometry(g.s[0],2*g.s[1],6,14);geo.rotateX(Math.PI/2)}
+  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:new T.Color(g.c[0],g.c[1],g.c[2]),roughness:.75}));root.add(m);if(g.t=="sph")feet.push(m);return m});
+ const sup=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x008A7C}));root.add(sup);const cm=new T.Mesh(new T.SphereGeometry(4,12,8),new T.MeshBasicMaterial({color:0xc23030}));root.add(cm);
+ let az=-0.9,el=0.42,dist=520,cur=0;const V={iso:[-0.9,0.42],side:[-Math.PI/2,0.08],front:[0,0.12],top:[-Math.PI/2,1.5]};
+ function render(){const p=S.pos[cur],tx=p[0],ty=p[1],tz=p[2];const t=new T.Vector3(tx,tz,-ty);cam.position.set(t.x+dist*Math.cos(el)*Math.cos(az),t.y+dist*Math.sin(el),t.z-dist*Math.cos(el)*Math.sin(az));cam.lookAt(t);rn.render(sc,cam)}
+ function draw(i){cur=i;const p=S.pos[i],q=S.quat[i];ms.forEach((m,k)=>{m.position.set(p[3*k],p[3*k+1],p[3*k+2]);m.quaternion.set(q[4*k+1],q[4*k+2],q[4*k+3],q[4*k])});
+  const L=d.lift[i];feet.forEach((m,k)=>m.material.color.set(L.includes(k)?0xE8742A:0x222222));const pts=d.feet[i].filter((_,k)=>!L.includes(k));
+  if(pts.length>2){const c=[pts.reduce((a,b)=>a+b[0],0)/pts.length,pts.reduce((a,b)=>a+b[1],0)/pts.length];pts.sort((a,b)=>Math.atan2(a[1]-c[1],a[0]-c[0])-Math.atan2(b[1]-c[1],b[0]-c[0]));
+   sup.geometry.setFromPoints(pts.concat([pts[0]]).map(a=>new T.Vector3(a[0],a[1],1)));sup.visible=true}else sup.visible=false;cm.position.set(d.com[i][0],d.com[i][1],1);render()}
+ let px=null;rn.domElement.addEventListener("pointerdown",e=>{px=[e.clientX,e.clientY]});addEventListener("pointerup",()=>px=null);addEventListener("pointercancel",()=>px=null);
+ rn.domElement.addEventListener("pointermove",e=>{if(!px)return;az-=(e.clientX-px[0])*.01;if(e.pointerType=="mouse")el=Math.max(.02,Math.min(1.5,el+(e.clientY-px[1])*.008));px=[e.clientX,e.clientY];render()});
+ rn.domElement.addEventListener("wheel",e=>{e.preventDefault();dist=Math.max(150,Math.min(1500,dist*(e.deltaY>0?1.1:.9)));render()},{passive:false});
+ vb.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.v){[az,el]=V[b.dataset.v]}else dist=Math.max(150,Math.min(1500,dist*+b.dataset.z));render()});
+ return{draw}};
+</script>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const GA={4:[["creep","爬行（一次一腳）"],["trot","對角（一次兩腳）"]],6:[["tripod","三角（一次三腳）"],["ripple","漣漪（一次兩腳）"],["wave","波浪（一次一腳）"]]};
+const ft=$("#f_try"),fr=$("#f_replay");
+function gaits(){const n=ft.n.value;ft.gait.innerHTML=GA[n].map(g=>`<option value="${g[0]}">${g[1]}</option>`).join("")}
+ft.n.onchange=()=>{ft.model.value="";gaits();ft.K.value=ft.n.value==4?11:0};gaits();
+function legs(){const l=ft.leg.value;$$("[data-l]",ft).forEach(x=>x.style.display=x.dataset.l.split(" ").includes(l)?"":"none")}
+ft.leg.onchange=()=>{ft.model.value="";legs();const l=ft.leg.value;ft.B.value=l=="3dof"?60:50;ft.yawoff.value=l=="para"?45:0};legs();
+function modes(){const m=fr.mode.value;$$("[data-m]",fr).forEach(l=>l.style.display=l.dataset.m.split(" ").includes(m)?"":"none")}fr.mode.onchange=modes;modes();
+$$("nav button[data-t]").forEach(b=>b.onclick=()=>{$$("nav button[data-t]").forEach(x=>x.classList.toggle("on",x==b));$$("section").forEach(s=>s.classList.toggle("on",s.id==b.dataset.t));
+ const f=$("#report iframe");if(b.dataset.t=="report"&&!f.src)f.src=f.dataset.src});
+const PRE={try:[["電源置底・SG90 起身（木地板）",{model:"bank",act:"standup",c:30,n:4,gait:"creep",servo:"SG90",mu:0.4,payload:0}],["電源置底・SG90 起身（瑜伽墊）",{model:"bank",act:"standup",c:30,n:4,gait:"creep",servo:"SG90",mu:1.0,payload:0}],["電源置底・MG90S 起身（瑜伽墊）",{model:"bank",act:"standup",c:30,n:4,gait:"creep",servo:"MG90S",mu:1.0,payload:0}],["電源置底・SG90 爬行",{model:"bank",act:"walk",c:30,n:4,gait:"creep",S:14,K:11,T:"500,300,350,300",servo:"SG90",mu:1.0,payload:0}],["電源置底・MG90S 爬行",{model:"bank",act:"walk",c:30,n:4,gait:"creep",S:14,K:11,T:"500,300,350,300",servo:"MG90S",mu:1.0,payload:0}],["現在的四足",{n:4,gait:"creep",S:14,K:11,L:62.2,yawoff:0,T:"500,300,350,300",servo:"SG90",payload:0}],["換 78 mm 小腿＋快節奏",{n:4,gait:"creep",S:20,K:11,L:78,yawoff:5,T:"350,200,250,200",servo:"SG90",payload:0}],
+ ["不移重心（K=0）",{n:4,gait:"creep",S:8,K:0,L:62.2,yawoff:0,T:"500,300,350,300",servo:"SG90",payload:0}],["六足三角",{n:6,gait:"tripod",S:14,K:0,L:62.2,yawoff:0,T:"500,300,350,300",servo:"SG90",payload:0}],
+ ["六足 MG90S 背 200 g",{n:6,gait:"tripod",S:14,K:0,L:62.2,yawoff:0,T:"500,300,350,300",servo:"MG90S",payload:200}],
+ ["六足＋四連桿＋減速",{n:6,leg:"para",gait:"tripod",S:30,K:0,A:40,B:50,gear:1.8,yawoff:45,T:"350,200,250,200",servo:"SG90",payload:0}],["四足三關節",{n:4,leg:"3dof",gait:"creep",S:30,K:11,A:40,B:60,yawoff:0,T:"350,200,250,200",servo:"SG90",payload:0}],["86 小六足（實際尺寸）",{model:"hex86",n:6,leg:"para",gait:"tripod",S:14,K:0,A:26,B:26,gear:1,yawoff:0,T:"500,300,350,300",servo:"SG90",payload:0}],["86 改良甲（機身加長、腳轉向）",{model:"hex86",hx:60,lead:0.5,n:6,leg:"para",gait:"tripod",S:23,K:0,A:26,B:35,gear:1,yawoff:30,T:"350,200,250,200",servo:"SG90",payload:0}],["86 改良乙（臂 38＋減速）",{model:"hex86",hx:60,lead:0.5,n:6,leg:"para",gait:"tripod",S:25,K:0,A:38,B:35,gear:1.5,yawoff:30,T:"350,200,250,200",servo:"SG90",payload:0}],["四足＋四連桿（會倒）",{n:4,leg:"para",gait:"creep",S:14,K:11,A:40,B:50,gear:1.8,yawoff:45,T:"500,300,350,300",servo:"SG90",payload:0}]],
+ replay:[["建議的前進",{mode:"walk",n:3,S:14,K:11,yawoff:10,T:"500,300,350,300"}],["快節奏大步",{mode:"walk",n:3,S:18,K:9,yawoff:10,T:"350,200,250,200"}],["後退",{mode:"walk",n:3,S:-14,K:11,yawoff:10,T:"500,300,350,300"}],["順時針轉",{mode:"turn",n:3,deg:-8,K:11,yawoff:20,T:"500,300,350,300"}]]};
+for(const k in PRE){const F0=k=='try'?ft:fr;F0.addEventListener('input',()=>delete F0.dataset.pi);const f=k=="try"?ft:fr;$("#pre_"+k).innerHTML=PRE[k].map((p,i)=>`<button type="button" data-i="${i}">${p[0]}</button>`).join("");
+ $$("#pre_"+k+" button").forEach(b=>b.onclick=()=>{const v=PRE[k][b.dataset.i][1];f.dataset.pi=b.dataset.i;if(v.n){f.n.value=v.n;gaits()}if(k=="try"){f.leg.value=v.leg||"swing";f.model.value=v.model||"";f.c.value=v.c||30;f.act.value=v.act||"walk";f.hx.value=v.hx||41.1;f.lead.value=v.lead||-1;legs()}for(const x in v)if(f[x])f[x].value=v[x];if(k=="replay")modes();f.requestSubmit()})}
+function poly(xs,ys,W,H,ymax,ymin=0){let d="";for(let i=0;i<xs.length;i++){if(ys[i]==null){d+=" ";continue}const x=xs[i]/xs[xs.length-1]*W,y=H-(ys[i]-ymin)/(ymax-ymin)*H;d+=(d&&d.slice(-1)!=" "?"L":"M")+x.toFixed(1)+","+y.toFixed(1)}return d}
+function chart(id,t,series,ymax,ymin,lines,unit){const W=600,H=110;let s=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+ for(const[v,c,lab]of lines||[]){const y=H-(v-ymin)/(ymax-ymin)*H;s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="${c}" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`}
+ for(const[ys,c]of series)s+=`<path d="${poly(t,ys,W,H,ymax,ymin)}" fill="none" stroke="${c}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
+ s+=`<line class="cur" x1="0" x2="0" y1="0" y2="${H}" stroke="#141a17" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`;return `<div class="cap">${id}（縱軸 ${ymin}～${ymax} ${unit}）</div>`+s}
+function hull(p){p=p.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const c=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];
+ for(const q of p){while(lo.length>1&&c(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(const q of p.slice().reverse()){while(up.length>1&&c(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}return lo.slice(0,-1).concat(up.slice(0,-1))}
+function show(el,d){
+ if(!d.ok){el.innerHTML=`<div class="err">${d.error}</div>`+(d.cmd?`<div class="note">指令：<code>${d.cmd}</code></div>`:"");return}
+ const m=d.m,p=v=>(v*100).toFixed(0)+"%",kv=(v,l)=>`<div class="kv"><b>${v}</b><span>${l}</span></div>`;
+ el.innerHTML=`<div class="ttl">${d.title}</div><div class="chips">${d.verdict.map(v=>`<div class="chip ${v[0]}">${v[1]}</div>`).join("")}</div><div class="grid">`+
+  kv(m.per_cycle.toFixed(1)+" mm",`每圈前進${d.smax!=null?"（運動學上限 "+d.smax+"）":""}`)+kv(m.speed.toFixed(2)+" mm/s","速度")+kv((m.margin==null?"—":m.margin.toFixed(1))+" mm","最小重心裕度")+kv(m.tilt.toFixed(1)+"°","機身最大傾角")+
+  kv(p(m.knee_p99)+"／"+p(m.knee_pk),"膝（升降）扭力 p99／峰值")+kv(p(m.hip_pk),"髖扭力峰值")+kv(m.I_avg.toFixed(2)+"／"+m.I_pk.toFixed(2)+" A","電流 平均／峰值")+kv(m.dy.toFixed(1)+" mm、"+m.dyaw.toFixed(1)+"°","側移、偏向")+
+  kv(m.load_pk.toFixed(2)+" N","單腳最大受力")+kv(d.mass+" g","總重")+`</div><div class="cap">3D：左右拖曳旋轉；下面可換視角與縮放。腳尖變橘色＝抬起中，綠線＝支撐範圍，紅點＝重心，地上一格 2 cm。</div><div class="v3d"></div><div class="pre vb"><button type="button" data-v="iso">斜視</button><button type="button" data-v="side">側面</button><button type="button" data-v="front">正面</button><button type="button" data-v="top">俯視</button><button type="button" data-z="0.8">放大</button><button type="button" data-z="1.25">縮小</button></div>
+  <input type="range" min="0" max="${d.t.length-1}" value="0"><div class="go" style="margin:6px 0 14px"><button type="button" class="play" style="padding:6px 14px;font-size:14px">播放</button><span class="sub tm"></span></div>
+  <div class="two"><div><div class="cap">俯視：● 著地的腳　○ 抬起的腳　多邊形＝支撐範圍　✚ 重心（圓越大腳受力越大）</div><canvas class="top" width="720" height="620"></canvas></div><div>`+
+  chart("總電流",d.t,[[d.I,"#008A7C"]],Math.max(3.2,Math.ceil(Math.max(...d.I))),0,[[d.supply,"#c23030"]],"A")+chart("最吃力的膝（橘）與髖（灰）扭力，佔堵轉扭力",d.t,[[d.hip,"#9AA5A0"],[d.knee,"#B0592B"]],100,0,[[70,"#b07a00"]],"%")+
+  chart("抬腳期間的重心裕度",d.t,[[d.margin,"#008A7C"]],Math.max(15,Math.ceil(Math.max(...d.margin.filter(v=>v!=null),0)/5)*5),Math.min(-5,Math.floor(Math.min(...d.margin.filter(v=>v!=null),0)/5)*5),[[0,"#c23030"],[5,"#b07a00"]],"mm")+
+  `</div></div>`+(d.cmd?`<div class="note">實機指令：<code>${d.cmd}</code>（${d.nlines} 行）</div>`:"");
+ const v3=d.scene&&window.Bench3D?window.Bench3D($(".v3d",el),d,$(".vb",el)):null;const cv=$("canvas.top",el),cx=cv.getContext("2d"),sl=$("input[type=range]",el),tm=$(".tm",el),curs=$$(".cur",el);let all=d.feet.flat(),xs=all.map(a=>a[0]),ys=all.map(a=>a[1]);
+ const x0=Math.min(...xs)-25,x1=Math.max(...xs)+25,y0=Math.min(...ys)-25,y1=Math.max(...ys)+25,sc=Math.min(cv.width/(y1-y0),cv.height/(x1-x0));
+ const P=a=>[cv.width/2-(a[1]-(y0+y1)/2)*sc,cv.height/2-(a[0]-(x0+x1)/2)*sc];   // 前進方向朝上、左邊在左
+ function draw(i){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle="#5b6660";cx.font="20px sans-serif";cx.fillText("↑ 前",12,28);const f=d.feet[i],L=d.lift[i],sup=f.filter((_,k)=>!L.includes(k));
+  if(sup.length>2){const h=hull(sup).map(P);cx.beginPath();h.forEach((q,k)=>k?cx.lineTo(...q):cx.moveTo(...q));cx.closePath();cx.fillStyle="rgba(0,138,124,.10)";cx.fill();cx.strokeStyle="#008A7C";cx.lineWidth=2;cx.stroke()}
+  f.forEach((a,k)=>{const q=P(a),up=L.includes(k);cx.beginPath();cx.arc(q[0],q[1],up?9:8+Math.min(12,d.load[i][k]*5),0,7);if(up){cx.strokeStyle="#B0592B";cx.lineWidth=3;cx.stroke()}else{cx.fillStyle="#141a17";cx.fill()}
+   cx.fillStyle="#5b6660";cx.font="18px sans-serif";cx.fillText(d.names[k],q[0]+16,q[1]-12)});
+  const c=P(d.com[i]),mg=d.margin[i];cx.strokeStyle=mg!=null&&mg<0?"#c23030":"#141a17";cx.lineWidth=4;cx.beginPath();cx.moveTo(c[0]-13,c[1]);cx.lineTo(c[0]+13,c[1]);cx.moveTo(c[0],c[1]-13);cx.lineTo(c[0],c[1]+13);cx.stroke();
+  if(v3)v3.draw(i);tm.textContent=`${d.t[i].toFixed(1)} 秒｜電流 ${d.I[i].toFixed(2)} A｜膝 ${d.knee[i]}%`+(mg!=null?`｜裕度 ${mg} mm`:"");curs.forEach(l=>{const x=d.t[i]/d.t[d.t.length-1]*600;l.setAttribute("x1",x);l.setAttribute("x2",x)})}
+ sl.oninput=()=>draw(+sl.value);draw(0);let tmr=null;const pb=$(".play",el);pb.onclick=()=>{if(tmr){clearInterval(tmr);tmr=null;pb.textContent="播放";return}pb.textContent="暫停";
+  if(+sl.value>=d.t.length-1)sl.value=0;tmr=setInterval(()=>{if(!el.contains(cv)||+sl.value>=d.t.length-1){clearInterval(tmr);tmr=null;pb.textContent="播放";return}sl.value=+sl.value+1;draw(+sl.value)},40)}}
+for(const[f,k]of[[ft,"try"],[fr,"replay"]])f.onsubmit=async e=>{e.preventDefault();const b=$("button[type=submit]",f),s=$("#s_"+k);b.disabled=true;s.textContent="模擬中，約 2～5 秒…";
+ try{if(f.dataset.pi==null){$("#r_"+k).innerHTML=`<div class="err">靜態版只能播放預設組：請按上面的預設按鈕。</div>`;s.textContent="";b.disabled=false;return}const r=await fetch(`data/${k}_${f.dataset.pi}.json`);show($("#r_"+k),await r.json());s.textContent=""}catch(x){s.textContent="連不上伺服器："+x}b.disabled=false};
+</script></html>
