@@ -1,0 +1,54 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四足機器人 build3 實機報告</title>
+<style>
+:root{--ink:#141a17;--mut:#5b6660;--line:#dfe5e2;--bg:#f6f8f7;--acc:#008A7C}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);line-height:1.7}
+main{max-width:980px;margin:auto;padding:18px 16px 70px}h1{font-size:23px;margin:6px 0 2px}h2{font-size:18px;border-left:5px solid var(--acc);padding-left:10px;margin:38px 0 10px}
+.sub{color:var(--mut);font-size:13.5px}a{color:var(--acc)}.top{font-size:14px;margin-bottom:8px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:16px 0}.kpi div{border:1px solid var(--line);border-radius:8px;padding:10px 12px}.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}.kpi span{font-size:12.5px;color:var(--mut)}
+figure{margin:14px 0}img{max-width:100%;height:auto;border-radius:6px;display:block}figcaption{font-size:13px;color:var(--mut);margin-top:5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.two{grid-template-columns:1fr}}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:13.5px;margin:8px 0;min-width:100%}th{background:#EDF1EF;text-align:left}th,td{border-bottom:1px solid #E2E7E4;padding:6px 9px;vertical-align:top}
+.n{background:var(--bg);padding:10px 14px;font-size:13.5px;border-radius:8px}.pdf{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;padding:9px 16px;border-radius:8px;margin:8px 0}
+</style><main>
+<div class="top"><a href="index.html">← 回測試平台</a></div>
+<h1>四足機器人 build3 實機報告</h1>
+<div class="sub">黑色電源置底版｜SG90 ×8、行動電源放在機身底部、XIAO ESP32-S3 Sense｜2026-12-03 實測</div>
+<a class="pdf" href="build3/quad_build3_report_20261203.pdf">下載完整報告 PDF（11 頁）</a>
+<div class="kpi"><div><b>5／5</b><span>從趴姿起身成功次數（前一版 v1.4 站不起來）</span></div><div><b>約 23 mm/s</b><span>對角小跑速度（爬行 2～6 mm/s）</span></div>
+<div><b>±2 mm、+3°</b><span>外部相機閉迴路：走 100 mm、轉 90° 的誤差</span></div><div><b>0.40 kgf·cm</b><span>起身時膝伺服扭力（估算；v1.4 為 0.59）</span></div></div>
+<p class="n">這一頁是<b>實機量測</b>，和「測試平台」分頁的 MuJoCo 模擬不同。每個動作大多只跑一次；馬達出力是用重量與幾何算的靜態估計，總重沒有實秤；機身轉向角是影像輪廓比對的估計值。</p>
+<div class="two"><figure><img src="build3/stand.webp" width="900" height="506" loading="lazy" alt="build3 站姿（薄墊、側拍）"><figcaption>build3 站姿（薄墊、側拍）</figcaption></figure><figure><img src="build3/sit.webp" width="900" height="506" loading="lazy" alt="趴姿：四膝往外放，機身坐在托盤上"><figcaption>趴姿：四膝往外放，機身坐在托盤上</figcaption></figure></div>
+
+<h2>一、和前一版（v1.4）的比較</h2>
+<div class=tw><table><tr><th>項目</th><th>v1.4（12-02 結案）</th><th>build3（12-03）</th></tr><tr><td>行動電源位置</td><td>機身上方</td><td>機身底部托盤（重心低）</td></tr><tr><td>小腿長（膝軸到腳尖）</td><td>78 mm</td><td>55.3 mm</td></tr><tr><td>站姿小腿</td><td>垂直</td><td>略往外 12.5°</td></tr><tr><td>估計總重（未實秤）</td><td>約 305 g</td><td>約 297 g</td></tr><tr><td>趴姿起身（四腳同時）</td><td>失敗（換過兩種供電）</td><td>成功 5 次／5 次</td></tr><tr><td>起身時膝扭力（估算）</td><td>0.59 kgf·cm</td><td>0.40 kgf·cm</td></tr><tr><td>爬行速度</td><td>約 3 mm/s</td><td>2～6 mm/s</td></tr><tr><td>最快移動</td><td>同上</td><td>小跑約 23 mm/s</td></tr><tr><td>原地轉向</td><td>指令 36° 實得 27°</td><td>爬行式約指令的 56～71%；小跑 7 秒轉 70～82°</td></tr><tr><td>走到定點／轉到定角</td><td>未完成</td><td>外部相機閉迴路 ±2 mm、+3°</td></tr><tr><td>側移、斜走、鞠躬、扭腰</td><td>未測</td><td>都做得到</td></tr><tr><td>舉一支腳</td><td>未測</td><td>做不到</td></tr></table></div>
+<figure><img src="build3/speed.webp" width="1287" height="379" loading="lazy" alt="前進速度比較。兩版的地面、步態參數、量測方法不完全相同，只能看數量級。"><figcaption>前進速度比較。兩版的地面、步態參數、量測方法不完全相同，只能看數量級。</figcaption></figure>
+<div class="two"><figure><img src="build3/v14_fail.webp" width="900" height="675" loading="lazy" alt="v1.4：起身失敗，腳撐不回去"><figcaption>v1.4：起身失敗，腳撐不回去</figcaption></figure><figure><img src="build3/sitstand.webp" width="1400" height="637" loading="lazy" alt="build3：木地板上趴下再起身，每秒一格"><figcaption>build3：木地板上趴下再起身，每秒一格</figcaption></figure></div>
+
+<h2>二、姿態動作</h2>
+<figure><img src="build3/poses.webp" width="1800" height="320" loading="lazy" alt="上排俯視、下排側拍。由左到右：站姿、鞠躬、機身左移、右移、前移、後移、扭腰 +12°、扭腰 −12°、舉右前腳"><figcaption>上排俯視、下排側拍。由左到右：站姿、鞠躬、機身左移、右移、前移、後移、扭腰 +12°、扭腰 −12°、舉右前腳</figcaption></figure>
+<div class=tw><table><tr><th>動作</th><th>做法</th><th>結果</th></tr><tr><td>鞠躬</td><td>兩支前腳膝外擺 40°</td><td>做得到</td></tr><tr><td>機身前後左右平移</td><td>腳不動，機身 ±16 mm</td><td>做得到</td></tr><tr><td>扭腰</td><td>腳不動，機身轉 ±12°</td><td>做得到</td></tr><tr><td>機身畫圈</td><td>半徑 13 mm、兩圈</td><td>有執行、沒跌倒</td></tr><tr><td>上下蹲、快速趴下起身</td><td>膝外擺 35°／65°</td><td>做得到</td></tr><tr><td>舉一支腳（揮手）</td><td>重心移開後膝外擺 78°</td><td>做不到：腳只外張約 35～40°，腳尖仍貼地</td></tr></table></div>
+<figure><img src="build3/lift.webp" width="1400" height="560" loading="lazy" alt="舉右前腳時的放大圖：腳往外張但沒有離地，機身那一角下沉"><figcaption>舉右前腳時的放大圖：腳往外張但沒有離地，機身那一角下沉</figcaption></figure>
+<p>舉腳做不到的判讀（推論）：重心移不出另外三支腳的支撐範圍，腳一外擺機身就往那一角倒，那支腳仍在承重，膝伺服推不到指令角度。每支腳只有髖轉、膝擺兩個自由度，沒有替代姿勢。</p>
+
+<h2>三、各動作的軌跡</h2>
+<p>MacBook 相機俯視墊子（80×60 cm，用 30 cm 鋼尺校正），以墊子四角做透視校正後追蹤機身中心。</p>
+<figure><img src="build3/traj_creep.webp" width="1500" height="1108" loading="lazy" alt="爬行步態與原地轉向（每組 3 圈）：前進、後退幾乎是直線"><figcaption>爬行步態與原地轉向（每組 3 圈）：前進、後退幾乎是直線</figcaption></figure>
+<figure><img src="build3/traj_trot.webp" width="1500" height="756" loading="lazy" alt="對角小跑、抬腳 20°（每組 6 圈）"><figcaption>對角小跑、抬腳 20°（每組 6 圈）</figcaption></figure>
+<figure><img src="build3/traj_amp.webp" width="1500" height="1108" loading="lazy" alt="加大抬腳幅度（20°→35°→50°）：抬腳高度是最有效的參數，但軌跡開始彎"><figcaption>加大抬腳幅度（20°→35°→50°）：抬腳高度是最有效的參數，但軌跡開始彎</figcaption></figure>
+<figure><img src="build3/traj_loop.webp" width="1044" height="736" loading="lazy" alt="閉迴路與各種運動方式：每個動作結束後的機身中心"><figcaption>閉迴路與各種運動方式：每個動作結束後的機身中心</figcaption></figure>
+<div class=tw><table><tr><th>閉迴路目標</th><th>分幾段</th><th>最後量到</th><th>誤差</th></tr><tr><td>前進 100 mm</td><td>3 段</td><td>98.2 mm</td><td>−1.8 mm</td></tr><tr><td>後退 100 mm</td><td>3 段</td><td>102.1 mm</td><td>+2.1 mm</td></tr><tr><td>左轉 90°</td><td>2 段</td><td>93.2°</td><td>+3.2°</td></tr><tr><td>右轉 90°</td><td>2 段</td><td>93.0°</td><td>+3.0°（機身漂 88 mm，右轉較弱）</td></tr></table></div>
+<figure><img src="build3/traj_pose.webp" width="792" height="736" loading="lazy" alt="姿態動作前後的機身位置：漂移 4～16 mm，來自腳在墊子上的微滑"><figcaption>姿態動作前後的機身位置：漂移 4～16 mm，來自腳在墊子上的微滑</figcaption></figure>
+
+<h2>四、馬達可能輸出的力量（估算）</h2>
+<p>膝伺服扭力＝那支腳撐的重量 × 腳尖到膝軸的水平距離＝重量 × 小腿長 × sin(小腿外傾角)。估計總重 297 g、小腿 55.3 mm。
+上限參考：SG90 規格 1.8 kgf·cm；這類副廠伺服實際約規格的 35～45%（0.63～0.81 kgf·cm，由 v1.4 起身失敗反推，沒有實測這一批）。</p>
+<figure><img src="build3/torque.webp" width="1234" height="614" loading="lazy" alt="膝伺服需要的靜態扭力。黃色帶＝估計的實際上限。"><figcaption>膝伺服需要的靜態扭力。黃色帶＝估計的實際上限。</figcaption></figure>
+<div class=tw><table><tr><th>情況</th><th>腳上重量 g</th><th>小腿外傾 °</th><th>膝扭力 kgf·cm</th><th>占估計上限</th></tr><tr><td>站立（四腳平均）</td><td>74</td><td>12</td><td>0.09</td><td>11～14%</td></tr><tr><td>爬行：三腳撐、小腿最斜</td><td>134</td><td>36</td><td>0.44</td><td>54～70%</td></tr><tr><td>小跑：對角兩腳撐</td><td>148</td><td>36</td><td>0.49</td><td>60～77%</td></tr><tr><td>鞠躬：前腳膝外擺 40°</td><td>74</td><td>52</td><td>0.33</td><td>40～52%</td></tr><tr><td>趴下起身：膝外擺 65°</td><td>74</td><td>78</td><td>0.40</td><td>50～64%</td></tr><tr><td>舉腳卡住時（外擺約 38°）</td><td>74</td><td>50</td><td>0.32</td><td>39～50%</td></tr><tr><td>舉腳若成功（腳懸空）</td><td>4</td><td>90</td><td>0.02</td><td>3～3%</td></tr></table></div>
+<p>站立只要約 0.09；走路最吃力的瞬間約 0.44～0.49；趴下起身約 0.40，實測都成功。v1.4 同一個起身動作要 0.59，落在上限邊緣，實測失敗。
+舉腳時那支腳若真的懸空只需約 0.02，實際卻卡住，表示它還撐著體重。沒算進去的有：加速度、腳滑動的摩擦、齒輪背隙、供電壓降。</p>
+
+<h2>五、還沒做的</h2>
+<ul><li>用機器人自己的鏡頭確認走了多遠、轉了幾度。</li><li>右轉比左轉弱、轉向時機身漂移的原因。</li><li>把小跑接進閉迴路。</li><li>實秤總重、量堵轉扭力、量電流與伺服溫度、長時間連續走。</li><li>瑜珈墊上的起身。</li></ul>
+<p class="sub">資料：2026-12-03 實測。3D 組裝見 <a href="asm_bank.html">電源置底 3D</a>。</p>
+</main></html>
