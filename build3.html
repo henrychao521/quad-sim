@@ -14,11 +14,17 @@ figure{margin:14px 0}img{max-width:100%;height:auto;border-radius:6px;display:bl
 <div class="top"><a href="index.html">← 回測試平台</a></div>
 <h1>四足機器人 build3 實機報告</h1>
 <div class="sub">黑色電源置底版｜SG90 ×8、行動電源放在機身底部、XIAO ESP32-S3 Sense｜2026-12-03 實測</div>
-<a class="pdf" href="build3/quad_build3_report_20261203.pdf">下載完整報告 PDF（11 頁）</a>
+<a class="pdf" href="build3/quad_build3_report_20261203.pdf">下載完整報告 PDF（18 頁）</a>
 <div class="kpi"><div><b>5／5</b><span>從趴姿起身成功次數（前一版 v1.4 站不起來）</span></div><div><b>約 23 mm/s</b><span>對角小跑速度（爬行 2～6 mm/s）</span></div>
 <div><b>±2 mm、+3°</b><span>外部相機閉迴路：走 100 mm、轉 90° 的誤差</span></div><div><b>0.40 kgf·cm</b><span>起身時膝伺服扭力（估算；v1.4 為 0.59）</span></div></div>
 <p class="n">這一頁是<b>實機量測</b>，和「測試平台」分頁的 MuJoCo 模擬不同。每個動作大多只跑一次；馬達出力是用重量與幾何算的靜態估計，總重沒有實秤；機身轉向角是影像輪廓比對的估計值。</p>
 <div class="two"><figure><img src="build3/stand.webp" width="900" height="506" loading="lazy" alt="build3 站姿（薄墊、側拍）"><figcaption>build3 站姿（薄墊、側拍）</figcaption></figure><figure><img src="build3/sit.webp" width="900" height="506" loading="lazy" alt="趴姿：四膝往外放，機身坐在托盤上"><figcaption>趴姿：四膝往外放，機身坐在托盤上</figcaption></figure></div>
+
+<h2>發展歷程：做過哪些版本、各遇到什麼問題</h2>
+<figure><img src="build3/mindmap.webp" width="1400" height="1796" loading="lazy" alt="版本心智圖：開發階段 → 遇到的問題 → 解法（紅底＝沒有解決）"><figcaption>版本心智圖：開發階段 → 遇到的問題 → 解法（紅底＝沒有解決）</figcaption></figure>
+<div class=tw><table><tr><th>版本</th><th>日期</th><th>改了什麼</th><th>為了解決</th><th>做到哪裡</th></tr><tr><td>v1</td><td>11-28</td><td>參數化 3D 設計圖、干涉檢查</td><td>—</td><td>設計</td></tr><tr><td>v1.1</td><td>11-28</td><td>伺服公差、髖臂加強肋、XIAO 測試座、載重分析</td><td>手算應力取錯截面</td><td>設計</td></tr><tr><td>v1.2</td><td>11-28</td><td>髖改 MG90S（可切回 SG90）</td><td>髖輸出軸最弱</td><td>設計</td></tr><tr><td>v1.3</td><td>11-28</td><td>列印方向、組裝路徑檢查、電子板 v0</td><td>要先確認裝得進去</td><td>列印 15 件</td></tr><tr><td>v1.4</td><td>11-29</td><td>髖臂立板與窗框加粗；先做全 SG90</td><td>髖臂實印斷裂</td><td>列印、組裝</td></tr><tr><td>v1.5</td><td>12-01</td><td>免支撐髖臂（20.7→16.4 g）</td><td>支撐拆不下來</td><td>列印</td></tr><tr><td>v1.6</td><td>12-01</td><td>全 MG90S 版零件</td><td>想提高扭力餘裕</td><td>列印，未組裝</td></tr><tr><td>v1.7</td><td>12-02</td><td>小腿加長到 78 mm</td><td>步幅小</td><td>列印、換裝</td></tr><tr><td>build2</td><td>12-02</td><td>黃色第二套實機：v1.4 髖臂＋78 mm 小腿</td><td>走不準、站不起來</td><td>實機測試後結案</td></tr><tr><td>六足支線</td><td>12-02</td><td>模擬測試平台、86 小六足改良甲</td><td>要找省力的腳型</td><td>模擬、列印件設計</td></tr><tr><td>build3</td><td>12-03</td><td>電源置底、小腿 55.3 mm、站姿外傾 12.5°</td><td>v1.4 站不起來</td><td>實機測試中</td></tr></table></div>
+<p>三個轉折點：（1）11-29 第一次列印髖臂就斷，之後的修正轉向「印得出來、裝得進去」；（2）12-02 實機站不起來而模擬站得起來，查出伺服實際扭力只有規格的三到四成，v1.4 的結構結案；
+（3）12-02 晚不換伺服、不加自由度，只把行動電源移到底部、小腿縮短，build3 一次就站起來。各版本的問題、解法與內部修正細節在 PDF 第 4～8 頁。</p>
 
 <h2>一、和前一版（v1.4）的比較</h2>
 <div class=tw><table><tr><th>項目</th><th>v1.4（12-02 結案）</th><th>build3（12-03）</th></tr><tr><td>行動電源位置</td><td>機身上方</td><td>機身底部托盤（重心低）</td></tr><tr><td>小腿長（膝軸到腳尖）</td><td>78 mm</td><td>55.3 mm</td></tr><tr><td>站姿小腿</td><td>垂直</td><td>略往外 12.5°</td></tr><tr><td>估計總重（未實秤）</td><td>約 305 g</td><td>約 297 g</td></tr><tr><td>趴姿起身（四腳同時）</td><td>失敗（換過兩種供電）</td><td>成功 5 次／5 次</td></tr><tr><td>起身時膝扭力（估算）</td><td>0.59 kgf·cm</td><td>0.40 kgf·cm</td></tr><tr><td>爬行速度</td><td>約 3 mm/s</td><td>2～6 mm/s</td></tr><tr><td>最快移動</td><td>同上</td><td>小跑約 23 mm/s</td></tr><tr><td>原地轉向</td><td>指令 36° 實得 27°</td><td>爬行式約指令的 56～71%；小跑 7 秒轉 70～82°</td></tr><tr><td>走到定點／轉到定角</td><td>未完成</td><td>外部相機閉迴路 ±2 mm、+3°</td></tr><tr><td>側移、斜走、鞠躬、扭腰</td><td>未測</td><td>都做得到</td></tr><tr><td>舉一支腳</td><td>未測</td><td>做不到</td></tr></table></div>
