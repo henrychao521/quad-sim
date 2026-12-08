@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMB82 四足機器人｜快速上手</title>
+<style>
+:root{--acc:#008A7C;--ink:#141a17;--mut:#5b6660;--line:#e2e7e4;--warn:#b0592b}
+*{box-sizing:border-box}body{margin:0;font-family:"PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);line-height:1.75;background:#fff}
+main{max-width:920px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:28px;font-weight:600;margin:8px 0 4px}h2{font-size:20px;font-weight:600;margin:40px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+h2 .n{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;background:var(--acc);color:#fff;font-size:15px;margin-right:8px}
+.sub{color:var(--mut)}figure{margin:16px 0}figure img{width:100%;border:1px solid var(--line);border-radius:12px}figcaption{font-size:13px;color:var(--mut);margin-top:4px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}.hero img{width:100%;border-radius:12px}
+@media(max-width:700px){.hero{grid-template-columns:1fr}}
+ol li,ul li{margin:4px 0}code,.k{font-family:ui-monospace,Menlo,monospace;background:#eef2f0;padding:1px 6px;border-radius:6px;font-size:.92em}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:8px 0}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:#edf1ef;font-weight:500}
+.warn{border-left:4px solid var(--warn);background:#fbf3ee;padding:10px 14px;border-radius:8px;margin:12px 0}
+.tip{border-left:4px solid var(--acc);background:#eef6f4;padding:10px 14px;border-radius:8px;margin:12px 0}
+.top a{color:var(--acc)}a{color:var(--acc)}
+@media print{h2{break-after:avoid}p,ol{orphans:3}figure,table,.warn{break-inside:avoid}.top{display:none}}
+</style></head><body><main>
+<div class="top"><a href="../">← 回測試平台首頁</a>｜<a href="quickstart.pdf">下載 PDF</a></div>
+<div class="hero"><div>
+<h1>AMB82 四足機器人快速上手</h1>
+<p class="sub">給第一次操作的人：開機、從電腦連進機器、用 Xbox 手把控制、基本設定。韌體 1.21.12（2026-12-08）。</p>
+<p>機器人上的所有運算（步態、鏡頭辨識、避障）都在 AMB82-MINI 板子上跑，電腦只是用瀏覽器看畫面、按按鈕，不需要安裝任何軟體。</p>
+</div><img src="img/robot.webp" alt="黃色四足機器人站在磁磚地上"></div>
+
+<h2><span class="n">1</span>開機</h2>
+<ol>
+<li>確認電池（行動電源）已充飽、接好，伺服線沒有被腳卡住。</li>
+<li>把機器人放在<b>平坦地面</b>、四腳朝下，打開電源。</li>
+<li>約 10～20 秒後開機完成、機器人站好。板子先找預設的家用 Wi-Fi，找不到時約 1 分鐘後自己開熱點。</li>
+</ol>
+<div class="warn">開機時不要用手壓著腳；伺服會用力回到站姿。要立刻停止就按手把的<b>選單鍵</b>，或在網頁按「停止」；真的不行就直接關電源。</div>
+
+<h2><span class="n">2</span>從電腦連到機器人</h2>
+<p>在沒有預設家用網路的地方，機器人會自動開熱點：</p>
+<table><tr><th>項目</th><th>內容</th></tr>
+<tr><td>Wi-Fi 名稱</td><td><span class="k">QUAD-0E2961</span></td></tr>
+<tr><td>密碼</td><td><span class="k">quad0e2961</span></td></tr>
+<tr><td>控制頁網址</td><td><span class="k">http://192.168.4.1/</span></td></tr></table>
+<ol>
+<li>電腦（或手機、平板）的 Wi-Fi 改連 <span class="k">QUAD-0E2961</span>。系統可能提示「此網路無法連上網際網路」，選擇<b>仍要使用</b>。</li>
+<li>打開瀏覽器（Safari、Edge、Chrome 都可以），網址列輸入 <span class="k">http://192.168.4.1/</span>，注意是 <b>http</b> 不是 https。</li>
+<li>出現控制頁就成功了，可以直接按畫面上的按鈕讓機器人站好、走路、做動作。</li>
+</ol>
+<table><tr><th>網址</th><th>用途</th></tr>
+<tr><td><span class="k">http://192.168.4.1/</span></td><td>控制頁：站好、停止、前進後退轉彎、內建動作、鏡頭畫面</td></tr>
+<tr><td><span class="k">/setup</span></td><td>連線與安裝檢查：熱點模式與密碼、馬達驅動板、姿態感測器、閃燈找板子</td></tr>
+<tr><td><span class="k">/cal</span></td><td>伺服校正：每隻腳的中立角度微調（腳看起來歪才需要）</td></tr>
+<tr><td><span class="k">/vis</span></td><td>鏡頭與辨識畫面</td></tr></table>
+<div class="tip">連上熱點的期間電腦沒有網際網路，要上網時再切回原本的 Wi-Fi 即可。同一時間建議只讓一台裝置連控制頁。</div>
+
+<h2><span class="n">3</span>配對 Xbox 手把</h2>
+<ol>
+<li>機器人開機約 20 秒後會自動開始找手把。</li>
+<li>按手把中間的 <b>Xbox 鍵</b>開機，再<b>長按頂端的配對鍵</b>，直到 Xbox 鍵快速閃爍。</li>
+<li>連上後 Xbox 鍵恆亮，就可以操作了。沒連上的話，關掉手把重來一次，或到 <span class="k">/setup</span> 看狀態。</li>
+<li>手把斷線（沒電、走太遠）時機器人會<b>自動停下</b>。</li>
+</ol>
+
+<h2><span class="n">4</span>手把按鍵</h2>
+<figure><img src="img/pad.webp" alt="Xbox 手把各按鍵功能標示圖"><figcaption>圖：手把按鍵對應。走路用左搖桿，轉向用右搖桿；按住右扳機 RT 會變半速，適合室內或第一次試。</figcaption></figure>
+<table><tr><th>操作</th><th>機器人反應</th></tr>
+<tr><td>左搖桿</td><td>往哪推就往哪走（前後、左右平移、斜走），推越多越快</td></tr>
+<tr><td>右搖桿 左右</td><td>原地轉向；邊推左搖桿邊推右搖桿＝邊走邊轉</td></tr>
+<tr><td>右搖桿 上下（不走時）</td><td>低頭／後蹲，用來讓鏡頭看地面</td></tr>
+<tr><td>右扳機 RT 按住</td><td>半速</td></tr>
+<tr><td>選單鍵</td><td><b>停止</b>（最重要）</td></tr>
+<tr><td>檢視鍵 短按／長按 0.8 秒</td><td>回到站姿／切換燈光</td></tr>
+<tr><td>十字鍵 左／右</td><td>收納（趴下收腳，搬運前用）／展開起身</td></tr></table>
+
+<h2><span class="n">5</span>內建動作</h2>
+<figure><img src="img/actions.webp" alt="十二種內建動作的側視簡圖"><figcaption>圖：從機器人實際使用的動作關鍵格畫出的側視簡圖（右邊是頭、黑色方塊是鏡頭）。扭腰、歪頭這類左右方向的動作，側視只能看出一部分。</figcaption></figure>
+
+<h2><span class="n">6</span>碰撞提醒（手把震動）</h2>
+<p>用手把操作時，機器人前方鏡頭會持續看前面：</p>
+<ul><li><b>輕震</b>：前方有東西正在接近。</li><li><b>強震</b>：已經進入可能撞到的範圍，請停下或轉向。</li></ul>
+<p>這是提醒，不會替你煞車。機器人本身寬約 16 公分、腳擺動範圍約 23×23 公分，原地轉身需要半徑約 14 公分的空間。透明玻璃、黑色地面等鏡頭看不清楚的東西可能不會震。</p>
+
+<h2><span class="n">7</span>基本設定（<span class="k">/setup</span>）</h2>
+<ul>
+<li><b>連線方式</b>：預設「連不上 Wi-Fi 才開（建議）」。不想等 1 分鐘，可改成「一直開」，下次開機立刻有熱點。</li>
+<li><b>熱點密碼</b>：可以「改密碼」，下次開熱點時生效；改了要記下來，連得上時可按「回預設密碼」。</li>
+<li><b>安裝檢查</b>：馬達驅動板、姿態感測器、水平校正，正常使用不必重做。</li>
+<li><b>校正</b>：腳看起來不對稱、站不正時才到 <span class="k">/cal</span> 微調，一次改一隻、幅度小。</li>
+</ul>
+
+<h2><span class="n">8</span>遇到問題</h2>
+<table><tr><th>狀況</th><th>先試試</th></tr>
+<tr><td>找不到 QUAD 開頭的 Wi-Fi</td><td>開機後要等約 1 分鐘才會出現；仍沒有就關電源 5 秒再開</td></tr>
+<tr><td>網頁打不開</td><td>確認網址是 http://192.168.4.1/（不是 https）；手機請關掉「行動數據」再試</td></tr>
+<tr><td>手把連不上</td><td>長按配對鍵到快閃；離機器人 1 公尺內配對</td></tr>
+<tr><td>走路歪一邊、某隻腳抖</td><td>按停止、檢查那隻腳的伺服線與螺絲；地面太滑也會歪</td></tr>
+<tr><td>一直自己重開機</td><td>先換一顆充飽的電池；仍會就停止使用並回報</td></tr>
+<tr><td>動作做到一半卡住</td><td>選單鍵停止 → 檢視鍵站好；不行就關電源</td></tr></table>
+<p class="sub">360 環景攝影機已拆下，目前只用前方鏡頭。專案說明與測試紀錄見 <a href="../">測試平台首頁</a>。</p>
+</main></body></html>
