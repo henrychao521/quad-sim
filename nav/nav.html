@@ -1,0 +1,136 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四足避障模擬：實機判斷條件版</title>
+<style>
+:root{--bg:#f6f7f5;--fg:#1d2420;--mut:#66706b;--line:#dfe4e1;--a:#0f7a6c;--b:#b0592b;--r:#c0392b;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#141817;--fg:#e6ebe8;--mut:#93a09a;--line:#2b3230;--a:#3cc1ad;--b:#e08a5a;--r:#e0645a;--card:#1b201f}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 "PingFang TC","Noto Sans TC",sans-serif}
+main{max-width:1100px;margin:auto;padding:16px max(16px,env(safe-area-inset-left))}
+h1{font-size:20px;font-weight:500;margin:0}.sub{color:var(--mut);font-size:13px}a{color:var(--a)}
+.note{border-left:3px solid var(--b);padding:6px 10px;font-size:13px;color:var(--mut);margin:8px 0;background:var(--card)}
+#view{width:100%;height:min(56vh,520px);border-radius:12px;overflow:hidden;background:#cfd9e3;margin:10px 0;touch-action:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+button,select{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+button.on{border-color:var(--a);color:var(--a)}input[type=range]{flex:1;min-width:160px}
+.num{font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}.stats b{display:block;font-size:18px;font-weight:500}.stats span{font-size:12px;color:var(--mut)}
+#tl{width:100%;height:44px;display:block;margin-top:6px}
+.lg i{display:inline-block;width:12px;height:8px;vertical-align:middle;margin:0 4px 0 10px;border-radius:2px}
+#rays{width:100%;height:150px;display:block}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:13px;margin:6px 0}th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{font-weight:500;color:var(--mut)}h2{font-size:16px;font-weight:500;margin:22px 0 4px}ol{color:var(--mut);font-size:13px;padding-left:20px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:760px){.cols{grid-template-columns:1fr}}
+#ev{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+#ev div{padding:5px 10px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}#ev div.cur{background:color-mix(in srgb,var(--a) 15%,transparent)}
+#ev b{font-weight:500;color:var(--mut);margin-right:6px;font-variant-numeric:tabular-nums}
+</style></head><body><main>
+<h1>四足避障模擬：實機判斷條件版</h1>
+<div class="sub">MuJoCo 模擬，全部是模擬值。<a href="../">← 專案首頁</a>｜<a href="nav.html">目標＝不要撞（判斷條件版）</a>｜<a href="nav.html?set=cover">目標＝走完房間</a>｜存檔於 2026-12-17</div>
+<div class="note"><b>走路</b>用訓練中最新的策略；<b>看到障礙後怎麼辦</b>照實機韌體 1.33.3 的十條判斷：每一站原地看 8 個方向、用地圖選方向、走前開關燈確認、每走約 5 公分停下確認、最多 20 段。感測模型是簡化的（固定機率讀得到、固定比例誤差），數字用來比較三種光線設定，不是實機碰撞次數的預測。</div>
+<div class="sub num" id="meta">載入中…</div>
+<div class="bar" id="sc"></div>
+<div class="bar"><span class="sub" id="cfl">室內光線（決定開關燈確認看得多遠）</span><select id="cf"></select></div>
+<div class="sub" id="desc"></div>
+<div id="view"></div>
+<div class="bar"><button id="play">暫停</button>
+ <select id="spd"><option value="1">1 倍</option><option value="2">2 倍</option><option value="4" selected>4 倍</option><option value="8">8 倍</option></select>
+ <input type="range" id="t" min="0" max="10" value="0"><span class="num" id="tt">0 秒</span></div>
+<div class="sub">決策時間軸<span class="lg"><i style="background:var(--a)"></i>前進<i style="background:var(--b)"></i>原地轉（看 8 方向／轉向）<i style="background:var(--r)"></i>後退<i style="background:var(--mut)"></i>停下確認<i style="background:var(--fg)"></i>碰到</span></div>
+<canvas id="tl"></canvas>
+<div class="stats" id="st"></div>
+<div class="cols">
+ <div><div class="sub">前方 12 條的實際距離（cm；紅＜26＝到停止列、橘＜48＝開關燈觸發距離。機器人不一定讀得到：素面、紅色、深色布料、貼地薄物會漏）｜現在指令 <span class="num" id="cmd"></span></div><canvas id="rays"></canvas></div>
+ <div><div class="sub">判斷紀錄（點一下跳到那個時間）</div><div id="ev"></div></div>
+</div>
+<div class="sub">3D 圖例：白＝素面（牆、素色櫃）｜棕＝有紋理｜紅＝紅色物體（開關燈看不到）｜黑＝深色布料（讀得遠、不穩）｜黃色薄片＝貼地薄物（都看不到）｜紫色小球＝機器人自己推算的位置｜綠線＝實際走過的路</div>
+<div id="cv" style="display:none"><h2>房間分析：機器人自己畫的地圖 對 真實房間</h2><div class="cols"><div><canvas id="mp" style="width:100%;aspect-ratio:1;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px"></canvas><div class="sub">淺綠＝真的到得了、機器人也標成空地｜灰＝到得了但還沒看到｜橘＝機器人標成空地、其實是障礙或牆外（地圖畫錯）｜深色＝真實障礙｜紅點＝機器人認為的障礙｜綠線＝實際路徑</div></div><div><canvas id="cc" style="width:100%;height:220px;display:block;background:var(--card);border:1px solid var(--line);border-radius:8px"></canvas><div class="sub">橫軸＝換算實機時間（分）｜綠＝看過的比例｜橘＝實際走到的比例（機身周圍 15 公分）</div><div class="stats" id="st2"></div></div></div><h2>兩種選方向方式的比較（<span id="nrun2"></span> 場）</h2><div style="overflow:auto"><table id="sum2"></table></div><div class="sub">看過＝機身中心到得了的面積裡，機器人地圖標成空地的比例；地圖用步數推算位置，會隨漂移錯位。</div></div>
+<h2>三種光線設定的總表（<span id="nrun"></span> 場 × 6 站）</h2><div style="overflow:auto"><table id="sum"></table></div>
+<h2>各項判斷觸發次數</h2><div style="overflow:auto"><table id="why"></table></div>
+<h2>放進模擬的判斷條件</h2>
+<ol><li>走前開關燈確認：中央最大列 ≥ 112（約 35 公分）就不走、換方向</li><li>走路途中快速開關燈：列 ≥ 100（約 48 公分）觸發，再完整確認成立才停</li><li>物體底邊列 ≥ 128（約 26 公分）停</li><li>底邊原本 ≥ 115、突然出了畫面 → 低頭確認</li><li>放大率推估連兩段 &lt; 25 公分停</li><li>一段航向被推 &gt; 12 度＝撞到，倒退 4 圈、轉 45 度</li><li>用地圖選方向（5 公分格，位置用步數推算）</li><li>上半部起伏：素面物體佔滿中央的方向不當空地</li><li>連兩段沒前進 → 倒退、轉 45 度</li><li>開關燈量測 12% 作廢；走前作廢重試一次</li></ol>
+</main>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three";import {OrbitControls} from "three/addons/controls/OrbitControls.js";import {STLLoader} from "three/addons/loaders/STLLoader.js";
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const COL={frame:0xdbd9d1,servo:0x295cd9,horn:0xf2f2f2,bolts:0x8c8f94,bank:0xcccbc7,board:0x1a7338,modules:0xb35c4d,cable:0x1a1a1a};
+const FILES=["FL","FR","RL","RR"].flatMap(l=>["coxa_bolts","coxa_frame","coxa_horn","coxa_servo","tibia_frame"].map(p=>`${l}_${p}`)).concat(["trunk_bank","trunk_board","trunk_bolts","trunk_frame","trunk_modules","trunk_servo"]);
+const MC=["--a","--b","--r","--mut"],MN=["前進","原地轉","後退","停下確認"];const AT={plain:0xe7e2d8,tex:0x8a7b62,red:0xd14b3d,dark:0x2b2b2b,low:0xf0c36a};let IDX=null,SUM=null;const PF=new URLSearchParams(location.search).get("set")==="cover"?"cover":"navfw";
+let D=null,S=null,fi=0,playing=true,spd=4,acc=0;
+const el=document.getElementById("view"),R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(devicePixelRatio);R.shadowMap.enabled=true;el.appendChild(R.domElement);
+const SC=new THREE.Scene();SC.background=new THREE.Color(0xcfd9e3);
+const cam=new THREE.PerspectiveCamera(45,1,0.01,30);cam.up.set(0,0,1);cam.position.set(-0.7,-0.9,1.1);
+const ctl=new OrbitControls(cam,R.domElement);ctl.enableDamping=true;
+SC.add(new THREE.HemisphereLight(0xe8eef5,0x8a8478,0.9));const sun=new THREE.DirectionalLight(0xfff4e6,1.5);sun.position.set(0.8,-1,2.5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-1.6,right:1.6,top:1.6,bottom:-1.6,near:.1,far:6});SC.add(sun);
+const gtex=(()=>{const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d");g.fillStyle="#cdc8bd";g.fillRect(0,0,256,256);g.fillStyle="#c2bdb1";g.fillRect(0,0,128,128);g.fillRect(128,128,128,128);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(24,24);return t})();
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshStandardMaterial({map:gtex,roughness:.9}));ground.receiveShadow=true;SC.add(ground);
+const groups={};["trunk","FL_coxa","FL_tibia","FR_coxa","FR_tibia","RL_coxa","RL_tibia","RR_coxa","RR_tibia"].forEach(b=>{const g=new THREE.Group();groups[b]=g;SC.add(g)});
+const ld=new STLLoader();FILES.forEach(f=>ld.load(`stl/${f}.stl`,geo=>{geo.computeVertexNormals();const p=f.split("_"),body=p[0]==="trunk"?"trunk":`${p[0]}_${p[1]}`;const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:COL[p.at(-1)]??0xcccccc,roughness:.55}));m.castShadow=true;groups[body].add(m)}));
+const obsGroup=new THREE.Group();SC.add(obsGroup);
+const rayLines=[...Array(12)].map(()=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0x2aa876}));SC.add(l);return l});
+const estBall=new THREE.Mesh(new THREE.SphereGeometry(0.012,16,12),new THREE.MeshStandardMaterial({color:0x7a52c7}));SC.add(estBall);
+const trail=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0x0f7a6c}));SC.add(trail);
+function resize(){const w=el.clientWidth,h=el.clientHeight;R.setSize(w,h,false);R.domElement.style.width="100%";R.domElement.style.height="100%";cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener("resize",()=>{resize();drawTL()});resize();
+function buildScene(){obsGroup.clear();
+ S.layout.forEach(o=>{let m;const mat=new THREE.MeshStandardMaterial({color:AT[o.at]??0xe7e2d8,roughness:.8});
+  if(o.cyl){m=new THREE.Mesh(new THREE.CylinderGeometry(o.hx,o.hx,2*o.hz,32),mat);m.rotation.x=Math.PI/2}else m=new THREE.Mesh(new THREE.BoxGeometry(2*o.hx,2*o.hy,2*o.hz),mat);
+  m.position.set(o.x,o.y,o.hz);if(!o.cyl)m.rotation.z=o.yaw;m.castShadow=m.receiveShadow=true;obsGroup.add(m)});
+ trail.geometry.dispose();trail.geometry=new THREE.BufferGeometry().setFromPoints(S.frames.map(f=>new THREE.Vector3(f.p[0][0],f.p[0][1],0.002)));
+ document.getElementById("t").max=S.frames.length-1;document.getElementById("desc").textContent=S.desc;
+ const s=S.stats;document.getElementById("st").innerHTML=[["走了",s.dist_m.toFixed(2)+" m"],["碰到高障礙",s.touches+" 次"],["踩到貼地薄物",s.low+" 次"],["離障礙最近",s.min_clear_cm.toFixed(0)+" cm"],["推算位置誤差",(s.drift_cm??"—")+" cm"],["摔倒",s.falls+" 次"],["前進／轉／後退／停",`${Math.round(s.go*100)}／${Math.round(s.turn*100)}／${Math.round(s.back*100)}／${Math.round(s.stop*100)}%`],["換算實機時間","約 "+s.real_min+" 分"]].map(k=>`<div><span>${k[0]}</span><b class=num>${k[1]}</b></div>`).join("");
+ document.getElementById("ev").innerHTML=S.events.map((e,i)=>`<div data-t="${e.t}" id="e${i}"><b>${e.t.toFixed(1)} 秒</b>${e.msg}</div>`).join("");
+ document.querySelectorAll("#ev div").forEach(d=>d.onclick=()=>{fi=Math.min(S.frames.length-1,Math.round(+d.dataset.t*D.fps));pose()});
+ if(S.map){const s2=S.stats;document.getElementById("st2").innerHTML=[["看過",s2.seen+"%"],["實際走到",s2.visited+"%"],["站數",s2.stations+(s2.done?"（自己判定走完）":"")],["估計空地面積",s2.est_area+" m²"],["真實空地面積",s2.true_area+" m²"],["畫錯的格子",s2.wrong+" 格"]].map(k=>`<div><span>${k[0]}</span><b class=num>${k[1]}</b></div>`).join("");drawMap()}
+ fi=0;drawTL();pose()}
+function drawMap(){const M=S.map,cv=document.getElementById("mp"),r=cv.getBoundingClientRect(),d=devicePixelRatio;cv.width=r.width*d;cv.height=r.width*d;const g=cv.getContext("2d"),c=cv.width/Math.max(M.nx,M.ny);
+ const rb=new Map(S.map.robot.map(e=>[e[0]+","+e[1],e[2]]));
+ for(let i=0;i<M.nx;i++)for(let j=0;j<M.ny;j++){const t=M.truth[i][j],v=rb.get(i+","+j);g.fillStyle=t==="2"?(v===1?"#e08a2b":"#4a4f4c"):t==="1"?(v===1?"#9fd8b4":"#c9cdca"):(v===1?"#d6ead9":"#e6e8e6");g.fillRect(i*c,(M.ny-1-j)*c,c+.5,c+.5)}
+ g.fillStyle="#e08a2b";S.map.robot.forEach(e=>{if(e[2]===1&&(e[0]<0||e[1]<0||e[0]>=M.nx||e[1]>=M.ny))g.fillRect(Math.max(0,Math.min(M.nx-1,e[0]))*c,(M.ny-1-Math.max(0,Math.min(M.ny-1,e[1])))*c,c,c)});
+ g.fillStyle="#c0392b";S.map.robot.forEach(e=>{if(e[2]===2)g.fillRect(e[0]*c+c*.25,(M.ny-1-e[1])*c+c*.25,c*.5,c*.5)});
+ g.strokeStyle="#0f7a6c";g.lineWidth=1.5*d;g.beginPath();S.frames.forEach((f,i)=>{const x=(f.p[0][0]-M.x0)/M.g*c+c/2,y=(M.ny-1-(f.p[0][1]-M.y0)/M.g)*c+c/2;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+ const k=document.getElementById("cc"),q=k.getBoundingClientRect();k.width=q.width*d;k.height=q.height*d;const h=k.getContext("2d");h.scale(d,d);const W=q.width,H=q.height,tm=Math.max(10,S.cov.at(-1)[0]),X=t=>30+t/tm*(W-40),Y=v=>H-18-v/100*(H-30);
+ h.strokeStyle=css("--line");h.fillStyle=css("--mut");h.font="10px sans-serif";[0,25,50,75,100].forEach(v=>{h.beginPath();h.moveTo(30,Y(v));h.lineTo(W-10,Y(v));h.stroke();h.fillText(v+"%",2,Y(v)+3)});for(let t=0;t<=tm;t+=10)h.fillText(t,X(t)-4,H-4);
+ [[1,css("--a")],[2,css("--b")]].forEach(([ci,col])=>{h.strokeStyle=col;h.lineWidth=2;h.beginPath();h.moveTo(X(0),Y(0));S.cov.forEach(p=>h.lineTo(X(p[0]),Y(p[ci])));h.stroke()})}
+let tlBase=null;
+function drawTL(){if(!S)return;const cv=document.getElementById("tl"),r=cv.getBoundingClientRect(),d=devicePixelRatio;cv.width=r.width*d;cv.height=r.height*d;const g=cv.getContext("2d");g.scale(d,d);const W=r.width,n=S.frames.length;
+ S.frames.forEach((f,i)=>{g.fillStyle=css(MC[f.m]);g.fillRect(i/n*W,6,W/n+.6,22);if(f.c){g.fillStyle=css("--fg");g.fillRect(i/n*W,30,Math.max(2,W/n),8)}});
+ g.fillStyle=css("--mut");g.font="10px sans-serif";for(let s=0;s<=S.sec;s+=30)g.fillText(s+"s",s*D.fps/n*W+1,44);tlBase=g.getImageData(0,0,cv.width,cv.height)}
+function cursor(){const cv=document.getElementById("tl"),g=cv.getContext("2d");if(!tlBase)return;g.putImageData(tlBase,0,0);const d=devicePixelRatio,x=fi/(S.frames.length-1)*cv.width/d;g.save();g.setTransform(d,0,0,d,0,0);g.fillStyle=css("--fg");g.fillRect(x-1,0,2,30);g.restore()}
+function drawRays(f){const cv=document.getElementById("rays"),r=cv.getBoundingClientRect(),d=devicePixelRatio;cv.width=r.width*d;cv.height=r.height*d;const g=cv.getContext("2d");g.scale(d,d);const W=r.width,H=r.height,cx=W/2,cy=H-8,sc=(H-20)/D.cam.rmax;
+ g.strokeStyle=css("--line");[0.26,0.48,1.0,1.5].forEach(v=>{g.beginPath();g.arc(cx,cy,v*sc,Math.PI*1.25,Math.PI*1.75);g.stroke()});
+ D.rays_deg.forEach((a,i)=>{const v=f.r[i],t=(-90-a)*Math.PI/180;g.strokeStyle=v<0.26?css("--r"):v<0.48?css("--b"):css("--a");g.lineWidth=3;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(t)*v*sc,cy+Math.sin(t)*v*sc);g.stroke();
+  g.fillStyle=css("--fg");g.font="10px sans-serif";g.fillText(Math.round(v*100),cx+Math.cos(t)*v*sc-6,cy+Math.sin(t)*v*sc-4)});
+ g.fillStyle=css("--mut");g.fillText("左",8,14);g.fillText("右",W-20,14)}
+function pose(){if(!S)return;const f=S.frames[fi];
+ D.bodies.forEach((b,i)=>{groups[b].position.set(...f.p[i]);groups[b].quaternion.set(f.q[i][1],f.q[i][2],f.q[i][3],f.q[i][0])});
+ const x=f.p[0][0]+D.cam.fwd*Math.cos(f.y),y=f.p[0][1]+D.cam.fwd*Math.sin(f.y);
+ D.rays_deg.forEach((a,i)=>{const t=f.y+a*Math.PI/180,v=f.r[i],l=rayLines[i];l.geometry.setFromPoints([new THREE.Vector3(x,y,D.cam.h),new THREE.Vector3(x+Math.cos(t)*v,y+Math.sin(t)*v,D.cam.h)]);l.material.color.set(v<0.26?0xc0392b:v<0.48?0xd9822b:0x2aa876)});
+ if(f.e){const o=S.frames[0].p[0];estBall.position.set(o[0]+f.e[0],o[1]+f.e[1],0.012)}
+ ctl.target.lerp(new THREE.Vector3(f.p[0][0],f.p[0][1],0.03),0.2);
+ document.getElementById("t").value=fi;document.getElementById("tt").textContent=(fi/D.fps).toFixed(1)+" 秒｜"+MN[f.m];
+ document.getElementById("cmd").textContent=`前進 ${f.v[0]} mm/s、轉向 ${f.v[1]} rad/s`;
+ const t=fi/D.fps;let cur=-1;S.events.forEach((e,i)=>{if(e.t<=t)cur=i});document.querySelectorAll("#ev div").forEach((d,i)=>d.classList.toggle("cur",i===cur));
+ cursor();drawRays(f)}
+document.getElementById("play").onclick=e=>{playing=!playing;e.target.textContent=playing?"暫停":"播放"};
+document.getElementById("spd").onchange=e=>spd=+e.target.value;
+document.getElementById("t").oninput=e=>{fi=+e.target.value;pose()};
+async function pick(key,cf){const it=IDX.runs.find(r=>r.key===key&&r.cfg===cf)||IDX.runs[0];try{const d=await fetch(it.file+"?"+SUM.made).then(r=>r.json());S=d;
+  document.querySelectorAll("#sc button").forEach(x=>x.classList.toggle("on",x.dataset.k===it.key));document.getElementById("cf").value=it.cfg;buildScene()}catch(e){document.getElementById("meta").textContent="讀取失敗："+e}}
+async function load(){try{const sm=await fetch(PF+"_sum.json?"+Date.now()).then(r=>r.json());if(SUM&&sm.made===SUM.made)return;const idx=await fetch(PF+"_index.json?"+Date.now()).then(r=>r.json());
+ const key=S?.key,cf=S?.cfg??0;SUM=sm;IDX=idx;D=idx;
+ document.getElementById("meta").textContent=`走路：${SUM.label}｜機身尺寸：${SUM.geom==="cad"?"CAD 尺寸":"舊估計尺寸"}｜重算時間 ${SUM.made}（訓練期間約每 20 分鐘用最新策略重跑）`;
+ const sc=[...new Map(IDX.runs.map(r=>[r.key,r.title])).entries()];document.getElementById("sc").innerHTML=sc.map(([k,t])=>`<button data-k="${k}">${t}</button>`).join("");
+ if(SUM.cover)document.getElementById("cfl").textContent="選方向方式";
+ document.getElementById("cf").innerHTML=IDX.cfg.map((c,i)=>`<option value="${i}">${c}</option>`).join("");
+ document.querySelectorAll("#sc button").forEach(b=>b.onclick=()=>pick(b.dataset.k,+document.getElementById("cf").value));document.getElementById("cf").onchange=e=>pick(S?.key||sc[0][0],+e.target.value);
+ if(SUM.cover){document.getElementById("cv").style.display="";document.querySelector("h1").textContent="四足模擬：目標改成走完整個房間";document.title="四足模擬：走完房間";document.querySelector(".note").innerHTML="<b>目標</b>從「不要撞」改成「把整個房間看完、畫出地圖」。感測和停下的條件與實機判斷條件版相同，只換「下一站往哪走」：原規則選最空的方向；新方式選還沒看過的格子最多、少走回頭路的方向，附近都看過就朝最近的未知邊界走，找不到邊界就判定走完。全部是模擬值；早上的光線設定。<a href='nav.html'>← 回避障頁</a>";
+  document.getElementById("nrun2").textContent=SUM.summ[0].n;document.getElementById("sum2").innerHTML="<tr><th>選方向方式</th><th>看過 %</th><th>20 分鐘時</th><th>40 分鐘時</th><th>實際走到 %</th><th>平均用時（分）</th><th>自己判定走完</th><th>平均行走 m</th><th>畫錯的格子</th><th>面積誤差 %</th><th>碰到高障礙</th><th>位置誤差中位 cm</th></tr>"+SUM.summ.map(t=>`<tr><td>${t.name}</td><td>${t.seen}</td><td>${t.seen20}</td><td>${t.seen40}</td><td>${t.visited}</td><td>${t.minutes}</td><td>${t.done}／${t.n}</td><td>${t.dist}</td><td>${t.wrong}</td><td>${t.area_err}</td><td>${t.tall}</td><td>${t.drift}</td></tr>`).join("")}
+ const T=SUM.summ;document.getElementById("nrun").textContent=T[0].n;
+ document.getElementById("sum").innerHTML="<tr><th>設定</th><th>碰到高障礙（次）</th><th>接觸秒數</th><th>有碰的場次</th><th>踩到貼地薄物</th><th>摔倒</th><th>平均行走 m</th><th>推算位置誤差中位 cm</th></tr>"+T.map(t=>`<tr><td>${t.name}</td><td>${t.tall}</td><td>${t.tall_s}</td><td>${t.tall_n}／${t.n}</td><td>${t.low}</td><td>${t.falls}</td><td>${t.dist}</td><td>${t.drift??"—"}</td></tr>`).join("");
+ const ks=[...new Set(T.flatMap(t=>Object.keys(t.why)))].sort((a,b)=>(T[0].why[b]||0)-(T[0].why[a]||0));
+ document.getElementById("why").innerHTML="<tr><th>項目</th>"+T.map(t=>`<th>${t.name}</th>`).join("")+"</tr>"+ks.map(k=>`<tr><td>${k}</td>`+T.map(t=>`<td>${t.why[k]||0}</td>`).join("")+"</tr>").join("");
+ pick(key||sc[0][0],cf)}catch(e){document.getElementById("meta").textContent="讀取失敗："+e}}
+load();
+let last=performance.now();(function loop(now){requestAnimationFrame(loop);const dt=(now-last)/1000;last=now;
+ if(playing&&S){acc+=dt*spd*D.fps;const n=S.frames.length;let ch=false;while(acc>=1){acc-=1;fi=(fi+1)%n;ch=true}if(ch)pose()}ctl.update();R.render(SC,cam)})(last);
+</script></body></html>
