@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四足自由移動 v3：照實際 CAD 尺寸重練（模擬）</title>
+<style>
+:root{--ink:#141a17;--mut:#5b6660;--line:#dfe5e2;--bg:#f6f8f7;--acc:#008A7C}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;color:var(--ink);background:#fff;line-height:1.7}
+main{max-width:860px;margin:auto;padding:18px 16px 60px}h1{font-size:22px;margin:6px 0 2px}h2{font-size:17px;margin:28px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.sub{color:var(--mut);font-size:13px}a{color:var(--acc)}img{width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block}
+figure{margin:12px 0}figcaption{font-size:12.5px;color:var(--mut);margin-top:5px}
+.note{border-left:4px solid var(--acc);background:#eef6f4;padding:10px 14px;border-radius:8px;font-size:14px;margin:12px 0}
+.yt{position:relative;padding-top:56.25%;border-radius:8px;overflow:hidden;border:1px solid var(--line)}.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tw{overflow-x:auto}table{border-collapse:collapse;font-size:14px;width:100%;min-width:480px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left}th{background:var(--bg);font-weight:600}
+</style>
+<main>
+<div class="sub"><a href="../">← 四足／六足測試平台</a></div>
+<h1>四足自由移動 v3：照實際 CAD 尺寸重練</h1>
+<div class="sub">2026-12-16｜MuJoCo 模擬＋強化學習（PPO）｜全部是模擬結果，不是實機</div>
+
+<div class="note"><b>一句話</b>　把模擬裡的機器人換成設計圖的外觀與尺寸後重新訓練：原地轉向達成 99%，後退由 75% 變成 93%，直走反而衝太快（118%）。20 間模擬房間各走 10 分鐘，0 次跌倒。</div>
+
+<h2>展示片</h2>
+<a href="https://youtu.be/v6d2Cec1Xgw"><img src="poster.webp" alt="展示片畫面：點一下到 YouTube 播放" width="1280" height="720"></a>
+<div class="sub" style="margin-top:6px">1 分 37 秒，全片為電腦模擬畫面。點圖或<a href="https://youtu.be/v6d2Cec1Xgw">在 YouTube 播放</a></div>
+
+<h2>新手說明</h2>
+<p>機器人分成兩層。「腳」是強化學習學出來的小神經網路，負責照指令走（直走、轉彎、後退、停）；「腦」是寫好的規則，看前方有沒有東西，決定前進、原地轉或後退脫困。</p>
+<p>之前模擬裡的機器人是用方塊和圓柱拼的示意外型，尺寸也是早期的估計值。這一版把設計圖裡的機身、伺服馬達、舵臂、螺絲、電路板放進模擬，髖關節位置與腿長也照設計圖改。換了身體，舊的「腳」不能沿用，所以重新訓練一次。</p>
+<figure><img src="fig_v3_shape.webp" alt="v2 示意外觀、v3 設計圖外觀與設計示意圖的對照" width="1400" height="319"><figcaption>左：上一版的示意外觀；中：這一版貼上設計圖外觀；右：設計示意圖。外觀只是外皮，不參與碰撞計算。</figcaption></figure>
+
+<h2>每種指令走得準不準</h2>
+<div class="tw"><table>
+<tr><th>指令（空地）</th><th>學出來的版本　舊尺寸 → 設計圖尺寸</th><th>原本的固定步態　舊尺寸 → 設計圖尺寸</th></tr>
+<tr><td>直走 30 mm/s</td><td>84% → 118%</td><td>118% → 152%</td></tr>
+<tr><td>後退 15 mm/s</td><td>75% → 93%</td><td>69% → 95%</td></tr>
+<tr><td>原地左轉 0.3 rad/s</td><td>97% → 99%</td><td>68% → 75%</td></tr>
+<tr><td>原地右轉 0.3 rad/s</td><td>100% → 101%</td><td>68% → 75%</td></tr>
+<tr><td>直走時的側滑（越小越好）</td><td>2.1 → 2.8 mm/s</td><td>6.0 → 7.4 mm/s</td></tr>
+</table></div>
+<p class="sub">達成率＝實際速度÷指令速度，100% 最好。所有指令各跑 20 次，都是 0 次跌倒。</p>
+<figure><img src="fig_v3_cmds.webp" alt="各指令達成率長條圖" width="1216" height="514"><figcaption>轉彎兩種尺寸都接近 100%；後退在設計圖尺寸上明顯變好；直走由太慢變成太快，因為新的腿比較長，每一步本來就跨得比較遠。</figcaption></figure>
+
+<h2>二十間房間自由移動</h2>
+<div class="tw"><table>
+<tr><th></th><th>舊尺寸　學出來的</th><th>舊尺寸　固定步態</th><th>設計圖尺寸　學出來的</th><th>設計圖尺寸　固定步態</th></tr>
+<tr><td>10 分鐘不用人搬</td><td>20/20</td><td>18/20</td><td>19/20</td><td>19/20</td></tr>
+<tr><td>跌倒</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>平均走的距離</td><td>12.0 m</td><td>12.3 m</td><td>16.9 m</td><td>15.2 m</td></tr>
+<tr><td>平均走過的格子（共 143）</td><td>43</td><td>37</td><td>50</td><td>45</td></tr>
+</table></div>
+<p class="sub">「要人搬」只差一間，20 間的樣本分不出誰比較可靠；比較明確的差別是走得比較遠、走過的格子比較多。</p>
+
+<h2>訓練</h2>
+<figure><img src="fig_v3_train.webp" alt="訓練獎勵與直走速度曲線" width="1187" height="452"><figcaption>16 個平行環境、1,815 萬步。直走速度在 1,500 萬步之後超過指令，最後停在偏高的位置。</figcaption></figure>
+
+<h2>還不行的地方</h2>
+<ul>
+<li>直走太快：下一輪要把「超過指令速度」也列入扣分。</li>
+<li>有一間房間的角落，兩個版本都卡過，脫困規則要再加強。</li>
+<li>訓練曲線還在微升，可以再練久一點。</li>
+<li>這些都是模擬值；設計圖尺寸代表的是下一代機身，實機還沒有驗證。</li>
+</ul>
+
+<h2>方法</h2>
+<p class="sub">模擬：MuJoCo。訓練：PPO（stable-baselines3），在原本的固定步態上學修正量。圖表由訓練與評估紀錄繪製。</p>
+</main></html>
